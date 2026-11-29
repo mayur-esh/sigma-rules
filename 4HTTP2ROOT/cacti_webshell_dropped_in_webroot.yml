@@ -1,0 +1,35 @@
+title: PHP File Created in the Cacti Webroot by the Web or Poller Account (4HTTP2ROOT)
+id: 2c9a7e14-6b03-4d8f-a2e1-7f4b0c5d8e21
+status: experimental
+description: |
+  One 4HTTP2ROOT variant does not run a one-shot command. It writes a PHP file into the Cacti
+  webroot through the poller, then calls that file directly. Unlike the poisoned poller_item row,
+  this file survives a database cleanup and a poller-cache rebuild. Alert on any new .php file under
+  the webroot whose writing process is the web server or the poller, not a package manager.
+references:
+  - https://github.com/Cacti/cacti/blob/release/1.2.31/lib/poller.php
+author: Mayuresh Dani (pentestit.com)
+date: 2026-11-28
+tags:
+  - attack.persistence
+  - attack.t1505.003
+logsource:
+  product: linux
+  category: file_event
+  definition: Requires file-creation telemetry, for example auditd or Sysmon for Linux
+detection:
+  selection:
+    TargetFilename|endswith: '.php'
+    TargetFilename|contains: '/cacti/'
+  filter_installer:
+    Image|endswith:
+      - '/dpkg'
+      - '/rpm'
+      - '/apt'
+      - '/yum'
+      - '/dnf'
+      - '/git'
+  condition: selection and not filter_installer
+falsepositives:
+  - Legitimate upgrades or plugin installs; baseline the webroot and its writers first
+level: high

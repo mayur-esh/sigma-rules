@@ -1,0 +1,25 @@
+title: Cacti Profile Setting Write Followed by Realtime Init (Hunting)
+id: 9e2b4c71-5a0d-4d3f-b8e6-1c7a2f0d5e94
+status: experimental
+description: |
+  Hunting rule. Matches the two web requests 4HTTP2ROOT needs that appear in an access log.
+  The browser also sends action=update_data in the URL for normal profile edits, so correlate by
+  client IP with graph_realtime.php action=init and the absence of an auth_login.php POST.
+author: Mayuresh Dani (pentestit.com)
+date: 2026-11-28
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  category: webserver
+detection:
+  selection_profile:
+    cs-uri-stem|endswith: '/auth_profile.php'
+    cs-uri-query|contains: 'action=update_data'
+  selection_realtime:
+    cs-uri-stem|endswith: '/graph_realtime.php'
+    cs-uri-query|contains: 'action=init'
+  condition: selection_profile or selection_realtime
+falsepositives:
+  - Logged-in users changing profile settings and opening realtime graphs
+level: low

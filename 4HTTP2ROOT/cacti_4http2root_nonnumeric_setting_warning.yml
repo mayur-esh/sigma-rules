@@ -1,0 +1,30 @@
+title: Cacti Preview Page Size Holds a Non-Numeric Value (4HTTP2ROOT)
+id: 6f0c2a4e-8d1b-4b7e-9a51-2f3c7d9e4a10
+status: experimental
+description: |
+  Detects the PHP warning Cacti writes to cacti.log when graph_view.php multiplies a stored
+  preview_graphs_per_page value that is not a number. 4HTTP2ROOT stores SQL in that setting.
+  PHP 8 writes "A non-numeric value encountered"; PHP 7 writes "A non well formed numeric value encountered".
+references:
+  - https://watchtowr.com/intelligence/4http2root-cacti-zero-day-faq/
+  - https://github.com/Cacti/cacti/commit/49fd19b5eb81c550225a6a3475c6f10384be37dc
+author: Mayuresh Dani (pentestit.com)
+date: 2026-11-28
+tags:
+  - attack.initial-access
+  - attack.t1190
+logsource:
+  product: cacti
+  service: application
+  definition: cacti.log, path depends on the install (for example log/cacti.log under the Cacti root)
+detection:
+  selection_file:
+    - 'graph_view.php'
+    - 'html_tree.php'
+  selection_msg:
+    - 'A non-numeric value encountered'
+    - 'A non well formed numeric value encountered'
+  condition: selection_file and selection_msg
+falsepositives:
+  - Corrupted user settings from an old upgrade
+level: high
