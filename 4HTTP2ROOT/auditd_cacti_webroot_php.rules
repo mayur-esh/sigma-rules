@@ -1,0 +1,6 @@
+## 4HTTP2ROOT: watch for PHP files appearing in the Cacti webroot.
+## Set the path to your install (for example /usr/share/cacti or /srv/cacti-lpe).
+## Reload with: augenrules --load   (or auditctl -R this file)
+-w /usr/share/cacti/ -p wa -k cacti_webroot_write
+## Optional: flag the poller or web account running a shell. Replace 33 with the uid of www-data/apache.
+-a always,exit -F arch=b64 -S execve -F uid=33 -F exe=/bin/sh -k cacti_www_shell
