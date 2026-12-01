@@ -1,0 +1,14 @@
+# PXECUTE (CVE-2026-97631) network detections for Suricata 7.
+# Set PXE_NET in suricata.yaml to your provisioning subnets (IPv4 and IPv6).
+# Size math, from the pre-fix EDK II copy loop: an unfragmented ICMP error message
+# (8-byte ICMP header plus data) longer than 1008 bytes writes past the 504-byte Mode.IcmpError field.
+# Suricata dsize for ICMP counts the bytes after the 8-byte header, so dsize:>1000 means a message over 1008 bytes.
+# ICMPv4 error types reaching the PXE handler: 3, 4, 5, 11, 12. ICMPv6: 1, 3, 4 (type 2 is consumed by Ip6Dxe).
+alert ip any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 ICMPv4 error type 3-5 over 1008 bytes toward PXE subnet"; ip_proto:1; itype:2<>6; dsize:>1000; classtype:attempted-admin; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763101; rev:3;)
+alert ip any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 ICMPv4 error type 11-12 over 1008 bytes toward PXE subnet"; ip_proto:1; itype:10<>13; dsize:>1000; classtype:attempted-admin; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763102; rev:3;)
+alert ip any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 ICMPv4 error type 3-5 of 505-1008 bytes toward PXE subnet"; ip_proto:1; itype:2<>6; dsize:496<>1001; classtype:policy-violation; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763103; rev:3;)
+alert ip any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 ICMPv4 error type 11-12 of 505-1008 bytes toward PXE subnet"; ip_proto:1; itype:10<>13; dsize:496<>1001; classtype:policy-violation; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763104; rev:3;)
+alert ip any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 fragmented ICMPv4 toward PXE subnet"; ip_proto:1; fragbits:M+; classtype:attempted-admin; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763105; rev:3;)
+alert icmpv6 any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 ICMPv6 error type 1 over 1008 bytes toward PXE subnet"; itype:1; dsize:>1000; classtype:attempted-admin; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763106; rev:3;)
+alert icmpv6 any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 ICMPv6 error type 3-4 over 1008 bytes toward PXE subnet"; itype:2<>5; dsize:>1000; classtype:attempted-admin; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763107; rev:3;)
+alert ipv6 any any -> $PXE_NET any (msg:"PXECUTE CVE-2026-97631 fragmented IPv6 toward PXE subnet"; ip_proto:44; classtype:attempted-admin; reference:url,github.com/tianocore/edk2/security/advisories/GHSA-99cj-7hg9-mp4m; sid:9763108; rev:1;)
