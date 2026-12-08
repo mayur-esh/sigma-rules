@@ -1,0 +1,98 @@
+<Sysmon schemaversion="4.90">
+  <!--
+    ===========================================================================
+    Sysmon detection overlay: Microsoft Patch Tuesday, December 2026
+
+        CVE-2026-130196, CVE-2026-136562, CVE-2026-141571, CVE-2026-141572
+                         SharePoint Server Subscription Edition RCEs and EoP (Exploitation More Likely)
+        CVE-2026-130134  Visio RCE reached through Exchange content indexing (9.8, zero-click)
+        CVE-2026-132569  Exchange Server RCE (Exploitation More Likely)
+        CVE-2026-122851, CVE-2026-122206
+                         Windows DNS Server: DNSSEC-validation EoP to SYSTEM (9.8) and RCE
+        CVE-2026-125570  OpenSSH for Windows RCE (9.8)
+        CVE-2026-135332  Microsoft Defender RCE through a scanned file (9.8)
+        CVE-2026-135312  Windows Narrator lock-screen bypass (publicly disclosed)
+        CVE-2026-116709, CVE-2026-118284
+                         Hyper-V guest-to-host RCEs (Exploitation More Likely)
+
+    Collects the telemetry the companion Sigma rules and hunts need. It does not
+    alert by itself: route RuleName to your SIEM and alert there.
+
+    Merge note: Sysmon runs one config at a time. Merge these RuleGroups into
+    your base config (or sysmon-modular) rather than loading this file alone,
+    or you lose your baseline coverage.
+
+    Install:  sysmon64 -accepteula -i PatchTuesday-2026-12.xml
+    Update:   sysmon64 -c PatchTuesday-2026-12.xml
+    Requires Sysmon v15+ (schema 4.90). Every rule is named so the RuleName
+    appears in the event.
+    ===========================================================================
+  -->
+  <HashAlgorithms>SHA256,IMPHASH</HashAlgorithms>
+  <CheckRevocation>False</CheckRevocation>
+
+  <EventFiltering>
+
+    <!-- ================= ProcessCreate (Event ID 1) ================= -->
+    <RuleGroup name="proc-create" groupRelation="or">
+      <ProcessCreate onmatch="include">
+
+        <!-- CVE-2026-135332: any child of the Defender engine. The Sigma rule filters its own helpers out. -->
+        <ParentImage name="CVE-2026-135332-MsMpEng-child" condition="end with">\MsMpEng.exe</ParentImage>
+
+        <!-- CVE-2026-130134 / CVE-2026-132569: children of the Exchange search, indexing and scanning hosts.
+             Microsoft does not name the process that parses the Visio attachment; the November overlay
+             already collects the Windows Search hosts (CVE-2026-116928-WindowsSearch-child). -->
+        <Rule name="CVE-2026-130134-Exchange-indexing-child" groupRelation="or">
+          <ParentImage condition="end with">\noderunner.exe</ParentImage>
+          <ParentImage condition="end with">\Microsoft.Exchange.Search.Service.exe</ParentImage>
+          <ParentImage condition="end with">\ScanningProcess.exe</ParentImage>
+          <ParentImage condition="end with">\EdgeTransport.exe</ParentImage>
+        </Rule>
+
+        <!-- CVE-2026-135312: anything Narrator starts (low volume; correlate with the absence of an interactive logon) -->
+        <ParentImage name="CVE-2026-135312-Narrator-child" condition="end with">\Narrator.exe</ParentImage>
+
+        <!-- Crash of a service patched this month: WerFault started by the faulting process -->
+        <Rule name="CriticalService-crash-WerFault-2026-12" groupRelation="and">
+          <Image condition="end with">\WerFault.exe</Image>
+          <ParentImage condition="contains any">\dns.exe;\sshd.exe;\sshd-session.exe;\MsMpEng.exe;\w3wp.exe;\noderunner.exe;\Microsoft.Exchange.Search.Service.exe;\ScanningProcess.exe;\lsass.exe;\vmwp.exe</ParentImage>
+        </Rule>
+
+        <!-- Network-facing services that should not start interactive tooling. w3wp.exe covers SharePoint and
+             Exchange; sshd.exe is left out because it legitimately starts user shells after logon. -->
+        <Rule name="NetworkService-spawns-shell-2026-12" groupRelation="and">
+          <ParentImage condition="contains any">\dns.exe;\MsMpEng.exe;\w3wp.exe;\vmwp.exe;\noderunner.exe;\ScanningProcess.exe</ParentImage>
+          <Image condition="contains any">\cmd.exe;\powershell.exe;\pwsh.exe;\rundll32.exe;\regsvr32.exe;\mshta.exe;\wscript.exe;\cscript.exe;\certutil.exe;\bitsadmin.exe;\net.exe;\net1.exe;\whoami.exe;\csc.exe</Image>
+        </Rule>
+
+      </ProcessCreate>
+    </RuleGroup>
+
+    <!-- ================= NetworkConnect (Event ID 3) ================= -->
+    <RuleGroup name="network" groupRelation="or">
+      <NetworkConnect onmatch="include">
+
+        <!-- CVE-2026-125570: all OpenSSH for Windows server connections, to find which hosts actually run sshd
+             and who reaches them. Matched on the process, not the port. -->
+        <Image name="CVE-2026-125570-sshd-connection" condition="end with">\sshd.exe</Image>
+
+      </NetworkConnect>
+    </RuleGroup>
+
+    <!-- ================= FileCreate (Event ID 11) ================= -->
+    <RuleGroup name="file-create" groupRelation="or">
+      <FileCreate onmatch="include">
+
+        <!-- CVE-2026-130196 / -136562 / -141571: script or page files written into the SharePoint LAYOUTS tree,
+             the usual webshell and machine-key theft drop after SharePoint RCE -->
+        <Rule name="CVE-2026-130196-SharePoint-layouts-write" groupRelation="and">
+          <TargetFilename condition="contains">\Web Server Extensions\16\TEMPLATE\LAYOUTS\</TargetFilename>
+          <TargetFilename condition="end with any">.aspx;.ashx;.asmx;.ascx;.asax</TargetFilename>
+        </Rule>
+
+      </FileCreate>
+    </RuleGroup>
+
+  </EventFiltering>
+</Sysmon>
