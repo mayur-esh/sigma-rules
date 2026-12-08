@@ -1,0 +1,48 @@
+# =============================================================================
+# Sigma detection rule - Microsoft Patch Tuesday, December 2026
+# =============================================================================
+title: Microsoft Defender Engine Process Spawns An Unexpected Child Process
+id: 2241720d-122f-412d-bc41-366fe3c9b788
+related:
+    - id: 545a5da6-f103-4919-a519-e9aec1026ee4
+      type: similar
+status: experimental
+description: |
+    Detects MsMpEng.exe starting a process other than its own helpers or Windows Error Reporting.
+    MSRC says a remote, unauthenticated attacker can exploit CVE-2026-135332 (Microsoft Defender RCE,
+    CVSS 9.8, heap-based buffer overflow) by supplying a file that Defender scans automatically. The
+    scanner runs as SYSTEM, so code running in its context is the outcome to look for. The SigmaHQ
+    engine-crash rule 545a5da6 covers the failed attempts; this rule covers the successful ones.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135332
+author: Mayuresh Dani
+date: 2026-12-08
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.execution
+    - attack.t1203
+    - cve.2026-135332
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\MsMpEng.exe'
+    filter_main_defender_helpers:
+        Image|endswith:
+            - '\MpCmdRun.exe'
+            - '\MsMpEng.exe'
+            - '\NisSrv.exe'
+            - '\MpCopyAccelerator.exe'
+            - '\MpDlpCmd.exe'
+    filter_main_wer:
+        Image|endswith:
+            - '\WerFault.exe'
+            - '\WerFaultSecure.exe'
+    filter_main_conhost:
+        Image|endswith: '\conhost.exe'
+    condition: selection and not 1 of filter_main_*
+falsepositives:
+    - Defender platform updates that start new helper binaries (baseline the parent-child pairs for a week)
+level: high

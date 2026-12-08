@@ -1,0 +1,51 @@
+# =============================================================================
+# Sigma detection rule - Microsoft Patch Tuesday, December 2026
+# =============================================================================
+title: Exchange Content Indexing Or Scanning Process Spawns A Child Process
+id: 1e18b2fa-4e95-4937-9da4-6f10ff30bdcb
+related:
+    - id: 5cfd178a-b14f-4703-ba34-786eb08d1083
+      type: similar
+status: experimental
+description: |
+    Detects a child process of the Exchange search, content-indexing or anti-malware scanning hosts.
+    MSRC says an unauthenticated attacker can send a crafted Visio attachment to an Exchange server and
+    get code execution when the server processes it during content indexing (CVE-2026-130134, CVSS 9.8,
+    Exploitation More Likely). Microsoft does not name the process that parses the attachment, so this
+    rule covers the Exchange hosts; the November rule 5cfd178a covers the Windows Search hosts.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-130134
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132569
+author: Mayuresh Dani
+date: 2026-12-08
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.execution
+    - attack.t1203
+    - cve.2026-130134
+    - cve.2026-132569
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith:
+            - '\noderunner.exe'
+            - '\Microsoft.Exchange.Search.Service.exe'
+            - '\ScanningProcess.exe'
+            - '\EdgeTransport.exe'
+    filter_main_wer:
+        Image|endswith:
+            - '\WerFault.exe'
+            - '\WerFaultSecure.exe'
+    filter_main_conhost:
+        Image|endswith: '\conhost.exe'
+    filter_main_self:
+        Image|endswith:
+            - '\noderunner.exe'
+            - '\ScanningProcess.exe'
+    condition: selection and not 1 of filter_main_*
+falsepositives:
+    - Exchange cumulative and security update installers, and third-party transport agents (baseline per server)
+level: high

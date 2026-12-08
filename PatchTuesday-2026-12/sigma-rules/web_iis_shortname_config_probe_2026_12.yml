@@ -1,0 +1,43 @@
+# =============================================================================
+# Sigma detection rule - Microsoft Patch Tuesday, December 2026
+# =============================================================================
+title: IIS Request For An 8.3 Short Name Of web.config Or Source Files
+id: f16d0eba-16cb-4044-a9c1-261f8ea0749d
+status: experimental
+description: |
+    Detects requests whose URL path holds an 8.3 short name ending in a configuration or source
+    extension, such as WEB~1.CON. The iis2bleed write-up for CVE-2026-145705 (HTTP.sys out-of-bounds
+    read, CVSS 7.5, CWE-125) reaches web.config through its 8.3 short name before the HTTP/2 or HTTP/3
+    range over-read, and lists 404 responses on names like WEB~1.CON, followed by 206 responses to the
+    same client, as the IIS log trace. This rule finds the short-name step. The 206 follow-up is a join
+    on c-ip in your SIEM, not part of this rule. Short-name scanners trigger it too, which is worth
+    knowing on its own.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145705
+    - https://iis2bleed.com/
+    - https://learn.microsoft.com/en-us/iis/configuration/system.webserver/security/requestfiltering/denyurlsequences/
+author: Mayuresh Dani
+date: 2026-12-08
+tags:
+    - attack.reconnaissance
+    - attack.t1595.003
+    - attack.initial-access
+    - attack.t1190
+    - cve.2026-145705
+logsource:
+    category: webserver
+detection:
+    selection_tilde:
+        cs-uri-stem|contains: '~1'
+    selection_ext:
+        cs-uri-stem|endswith:
+            - '.con'
+            - '.cs'
+            - '.vb'
+            - '.asa'
+            - '.cnf'
+            - '.bak'
+    condition: all of selection_*
+falsepositives:
+    - Vulnerability scanners and short-name enumeration tools, which are worth reviewing on internet-facing servers
+level: medium

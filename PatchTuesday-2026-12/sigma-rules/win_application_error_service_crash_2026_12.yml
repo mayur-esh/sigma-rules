@@ -1,0 +1,71 @@
+# =============================================================================
+# Sigma detection rule - Microsoft Patch Tuesday, December 2026
+# =============================================================================
+title: Application Crash Of A Service Patched In December 2026
+id: 7d2f0a9e-4c1b-4f6e-9a7d-2c3e5b8f1a60
+related:
+    - id: e887d5d2-86b5-4840-81ad-a8b02cb8f671
+      type: similar
+status: experimental
+description: |
+    Detects Application Error 1000 for processes hit by December 2026 memory-safety bugs reachable from the
+    network or from a scanned file: Windows DNS (CVE-2026-122851, CVE-2026-122206), OpenSSH for Windows
+    (CVE-2026-125570), Microsoft Defender (CVE-2026-135332), SharePoint (CVE-2026-136562), Exchange
+    (CVE-2026-132569, CVE-2026-130134), Kerberos (CVE-2026-132566) and Hyper-V worker processes.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-122851
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-125570
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135332
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-136562
+author: Mayuresh Dani
+date: 2026-12-08
+tags:
+    - attack.initial-access
+    - attack.t1190
+    - attack.lateral-movement
+    - attack.t1210
+logsource:
+    product: windows
+    service: application
+detection:
+    selection:
+        Provider_Name: 'Application Error'
+        EventID: 1000
+        AppName:
+            - 'dns.exe'
+            - 'sshd.exe'
+            - 'sshd-session.exe'
+            - 'MsMpEng.exe'
+            - 'w3wp.exe'
+            - 'noderunner.exe'
+            - 'Microsoft.Exchange.Search.Service.exe'
+            - 'ScanningProcess.exe'
+            - 'lsass.exe'
+            - 'vmwp.exe'
+    condition: selection
+falsepositives:
+    - Genuine application crashes; the correlation rule below raises repeated crashes on one host
+level: medium
+---
+title: Repeated Crashes Of A Service Patched In December 2026
+id: 21c14f66-741b-4c9b-96b1-82bcc79ac107
+status: experimental
+description: |
+    Three or more Application Error 1000 events for the December 2026 service list on one host within
+    ten minutes. Heap and use-after-free exploitation (DNS CVE-2026-122851 and CVE-2026-122206 need a
+    race or heap grooming per MSRC) usually crashes the target several times before it works.
+author: Mayuresh Dani
+date: 2026-12-08
+tags:
+    - attack.initial-access
+    - attack.t1190
+correlation:
+    type: event_count
+    rules:
+        - 7d2f0a9e-4c1b-4f6e-9a7d-2c3e5b8f1a60
+    group-by:
+        - Computer
+    timespan: 10m
+    condition:
+        gte: 3
+level: high

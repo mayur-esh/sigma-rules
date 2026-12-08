@@ -1,0 +1,39 @@
+# =============================================================================
+# Sigma detection rule - Microsoft Patch Tuesday, December 2026
+# =============================================================================
+title: Windows Narrator Spawns A Child Process
+id: a702e7e0-d2e9-4981-8846-57c2b18ebe94
+related:
+    - id: 2fdefcb3-dbda-401e-ae23-f0db027628bc
+      type: similar
+status: experimental
+description: |
+    Detects Narrator.exe starting a process other than Windows Error Reporting or a console host. MSRC
+    says an attacker with physical access can use Narrator from the lock screen to bypass sign-in and run
+    code as the account used by the Windows sign-in experience (CVE-2026-135312, publicly disclosed).
+    A child of Narrator on a locked device is the outcome; correlate with no interactive logon (4624
+    type 2 or 11) on the host in the minutes before.
+references:
+    - https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-135312
+author: Mayuresh Dani
+date: 2026-12-08
+tags:
+    - attack.privilege-escalation
+    - attack.t1546.008
+    - cve.2026-135312
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection:
+        ParentImage|endswith: '\Narrator.exe'
+    filter_main_wer:
+        Image|endswith:
+            - '\WerFault.exe'
+            - '\WerFaultSecure.exe'
+    filter_main_conhost:
+        Image|endswith: '\conhost.exe'
+    condition: selection and not 1 of filter_main_*
+falsepositives:
+    - Narrator settings or help links that open a browser in a signed-in session (keep the logon correlation)
+level: medium
