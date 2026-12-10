@@ -1,0 +1,27 @@
+title: IIS Request for the WinSxS aspnet_webadmin Page (NemesIIS)
+id: 7d1f3c2a-4b9e-4c61-9a0e-5b2f8e1c6a04
+status: experimental
+description: >
+  Requests that name the WinSxS aspnet_webadmin_b03f5f7f11d50a3a component. Searchlight Cyber and
+  Huntress describe this default.aspx as the carrier page for CVE-2026-142748. No legitimate site
+  serves pages from WinSxS. IIS may log the path after normalisation, so also hunt HTTPERR logs.
+references:
+  - https://www.slcyber.io/research/nemesiis-writeup
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Mayuresh Dani (PenTestIT)
+date: 2026-12-09
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - cve.2026-142748
+logsource:
+  category: webserver
+detection:
+  selection_stem:
+    cs-uri-stem|contains: 'aspnet_webadmin_b03f5f7f11d50a3a'
+  selection_query:
+    cs-uri-query|contains: 'aspnet_webadmin_b03f5f7f11d50a3a'
+  condition: 1 of selection_*
+falsepositives:
+  - None expected
+level: high

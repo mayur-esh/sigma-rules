@@ -1,0 +1,27 @@
+title: IIS Worker Process Starts the VB Compiler (NemesIIS Triage)
+id: 7d1f3c2a-4b9e-4c61-9a0e-5b2f8e1c6a01
+status: experimental
+description: >
+  w3wp.exe starting vbc.exe. Huntress reported NemesIIS (CVE-2026-142748) exploitation where
+  w3wp.exe started vbc.exe in pairs for every compile. Legitimate first-request compilation of VB
+  pages also does this, so baseline before alerting. csc.exe from w3wp.exe is normal and excluded.
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+  - https://www.slcyber.io/research/nemesiis-writeup
+author: Mayuresh Dani (PenTestIT)
+date: 2026-12-09
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - cve.2026-142748
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith: '\vbc.exe'
+  condition: selection
+falsepositives:
+  - First request to a VB.NET Web Forms page after an app pool recycle or deployment
+level: medium

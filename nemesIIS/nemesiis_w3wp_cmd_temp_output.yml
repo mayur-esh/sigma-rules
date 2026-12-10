@@ -1,0 +1,26 @@
+title: IIS Worker Process Runs cmd.exe With Output Redirected to Temp o_ File (NemesIIS)
+id: 7d1f3c2a-4b9e-4c61-9a0e-5b2f8e1c6a02
+status: experimental
+description: >
+  Huntress reported NemesIIS (CVE-2026-142748) post-exploitation where w3wp.exe started cmd.exe and
+  redirected output to C:\Windows\TEMP\o_xxxxxx.txt, then read the file back with a GET request.
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Mayuresh Dani (PenTestIT)
+date: 2026-12-09
+tags:
+  - attack.execution
+  - attack.t1059.003
+  - cve.2026-142748
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith: '\cmd.exe'
+    CommandLine|contains: '\Temp\o_'
+  condition: selection
+falsepositives:
+  - Unlikely
+level: high

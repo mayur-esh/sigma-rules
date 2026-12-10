@@ -1,0 +1,27 @@
+title: IIS Worker Process Directly Starts whoami or hostname (NemesIIS Follow-on)
+id: 7d1f3c2a-4b9e-4c61-9a0e-5b2f8e1c6a03
+status: experimental
+description: >
+  Huntress reported whoami.exe and hostname.exe as direct children of w3wp.exe after NemesIIS
+  (CVE-2026-142748) exploitation. Generic web shell behaviour; not specific to this CVE.
+references:
+  - https://www.huntress.com/blog/nemesiis-exploitation-iis-aspnet
+author: Mayuresh Dani (PenTestIT)
+date: 2026-12-09
+tags:
+  - attack.discovery
+  - attack.t1033
+  - attack.t1082
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection:
+    ParentImage|endswith: '\w3wp.exe'
+    Image|endswith:
+      - '\whoami.exe'
+      - '\hostname.exe'
+  condition: selection
+falsepositives:
+  - Monitoring scripts hosted inside an application pool
+level: high
